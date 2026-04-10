@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:learn/provider/CartProvider.dart';
 import 'package:learn/provider/SettingProvider.dart';
+import 'package:learn/screen/order_succes_screen.dart';
 import 'package:learn/screen/splash_screen.dart';
 import 'package:provider/provider.dart';
 import 'bloc_event/auth/auth_bloc.dart';

@@ -1,21 +1,18 @@
-import 'dart:convert';
 import 'package:flutter/material.dart';
-import 'package:learn/model/NewCartModel.dart';
+import 'package:learn/screen/product_details.dart';
 import 'package:provider/provider.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:geocoding/geocoding.dart';
 import 'package:shimmer/shimmer.dart';
-
-import '../model/CartModel.dart';
-import '../model/CategoryModel.dart';
+import '../helper/permission_service.dart';
 import '../model/ProductModel.dart';
+import '../model/CategoryModel.dart';
+import '../model/NewCartModel.dart';
 import '../provider/CartProvider.dart';
 import '../provider/SettingProvider.dart';
 import '../helper/shared_pref_service.dart';
 import '../screen/cart_screen.dart';
 import '../screen/login.dart';
-import '../screen/product_details.dart';
 import '../screen/profile.dart';
 import '../screen/wallet_screen.dart';
 import '../screen/wishlist_screen.dart';
@@ -34,13 +31,18 @@ class _HomePageState extends State<HomePage> {
 
   int selectedIndex = 0;
   int bottomIndex = 0;
-
   bool isDarkTheme = false;
   bool isLoading = true;
 
   String currentLocation = "Fetching location...";
   TextEditingController searchController = TextEditingController();
   String searchText = "";
+
+  // Track permission states
+  bool locationGranted = false;
+  bool cameraGranted = false;
+  bool microphoneGranted = false;
+  bool storageGranted = false;
 
   final List<CategoryModel> categories = [
     CategoryModel(name: "Pizza", image: "assets/images/pizza.png"),
@@ -86,43 +88,137 @@ class _HomePageState extends State<HomePage> {
         category: "Burger",
         description: "Tasty burger with crispy chicken patty"),
   ];
+
   @override
   void initState() {
     super.initState();
-    getLocation();
-    Provider.of<CartProvider>(context, listen: false).loadCart().then((_) {
-      setState(() {
-        isLoading = false;
-      });
+    // requestPermissionsAndLoadData();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      requestAllPermissions();
     });
   }
 
-  Future<void> getLocation() async {
-    bool serviceEnabled;
-    LocationPermission permission;
+  /// Request all permissions on launch
+  Future<void> requestAllPermissions() async {
+    setState(() {
+      isLoading = true;
+    });
 
-    serviceEnabled = await Geolocator.isLocationServiceEnabled();
-    if (!serviceEnabled) {
-      setState(() {
-        currentLocation = "Location disabled";
-      });
-      return;
+    storageGranted = await PermissionService.request(PermissionType.storage);
+    cameraGranted = await PermissionService.request(PermissionType.camera);
+    microphoneGranted = await PermissionService.request(PermissionType.microphone);
+    locationGranted = await PermissionService.request(PermissionType.video);
+
+    if (locationGranted) {
+      await getLocation();
     }
 
-    permission = await Geolocator.checkPermission();
-    if (permission == LocationPermission.denied) {
-      permission = await Geolocator.requestPermission();
-    }
-
-    Position position =
-    await Geolocator.getCurrentPosition(desiredAccuracy: LocationAccuracy.high);
-    List<Placemark> placemarks =
-    await placemarkFromCoordinates(position.latitude, position.longitude);
-    Placemark place = placemarks[0];
+    // Load cart after permissions
+    await Provider.of<CartProvider>(context, listen: false).loadCart();
 
     setState(() {
-      currentLocation = "${place.locality}, ${place.postalCode}";
+      isLoading = false;
     });
+  }
+
+  /// Request permissions automatically
+  // Future<void> requestPermissionsAndLoadData() async {
+  //   await requestPermission(Permission.locationWhenInUse, "Location permission is required to fetch your location.");
+  //   await requestPermission(Permission.storage, "Storage permission is required to save files.");
+  //   await requestPermission(Permission.camera, "Camera permission is required to take photos.");
+  //   await requestPermission(Permission.microphone, "Microphone permission is required to record audio.");
+  //
+  //   // Load location only if granted
+  //   if (await Permission.locationWhenInUse.isGranted) {
+  //     await getLocation();
+  //   } else {
+  //     setState(() {
+  //       currentLocation = "Location permission denied";
+  //     });
+  //   }
+  //
+  //   // Load cart safely
+  //   await Provider.of<CartProvider>(context, listen: false).loadCart();
+  //
+  //   setState(() {
+  //     isLoading = false;
+  //   });
+  // }
+
+  /// Generic permission request with dialog
+  // Future<void> requestPermission(Permission permission, String message) async {
+  //   if (!await permission.isGranted) {
+  //     PermissionStatus status = await permission.request();
+  //
+  //     if (status.isDenied || status.isPermanentlyDenied) {
+  //       await showPermissionDialog(message);
+  //     }
+  //   }
+  // }
+
+  /// Dialog to open settings
+  // Future<void> showPermissionDialog(String message) async {
+  //   await showDialog(
+  //     context: context,
+  //     builder: (_) {
+  //       return AlertDialog(
+  //         title: const Text("Permission Required"),
+  //         content: Text(message),
+  //         actions: [
+  //           TextButton(
+  //             onPressed: () => Navigator.pop(context),
+  //             child: const Text("Cancel"),
+  //           ),
+  //           ElevatedButton(
+  //             onPressed: () {
+  //               openAppSettings();
+  //               Navigator.pop(context);
+  //             },
+  //             child: const Text("Open Settings"),
+  //           ),
+  //         ],
+  //       );
+  //     },
+  //   );
+  // }
+
+  /// Get current location
+  Future<void> getLocation() async {
+    try {
+      bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
+      if (!serviceEnabled) {
+        setState(() {
+          currentLocation = "Location services disabled";
+        });
+        return;
+      }
+
+      LocationPermission permission = await Geolocator.checkPermission();
+      if (permission == LocationPermission.denied) {
+        permission = await Geolocator.requestPermission();
+      }
+      if (permission == LocationPermission.deniedForever) {
+        setState(() {
+          currentLocation = "Location permission denied";
+        });
+        return;
+      }
+
+      Position position = await Geolocator.getCurrentPosition(
+          desiredAccuracy: LocationAccuracy.high);
+      List<Placemark> placemarks =
+      await placemarkFromCoordinates(position.latitude, position.longitude);
+      Placemark place = placemarks.first;
+
+      setState(() {
+        currentLocation = "${place.locality}, ${place.postalCode}";
+      });
+    } catch (e) {
+      setState(() {
+        currentLocation = "Unable to fetch location";
+      });
+      print("Location Error: $e");
+    }
   }
 
   void openPage(int index) {
@@ -169,154 +265,160 @@ class _HomePageState extends State<HomePage> {
         ),
         centerTitle: true,
       ),
-      drawer: Drawer(
-        child: ListView(
-          children: [
-            const SizedBox(height: 30),
-            Image.asset("assets/images/logo.png", height: 70),
-            const SizedBox(height: 20),
-            ListTile(
-              leading: const Icon(Icons.home),
-              title: const Text("Home"),
-              onTap: () => openPage(0),
-            ),
-            ListTile(
-              leading: const Icon(Icons.shopping_cart),
-              title: const Text("Cart"),
-              onTap: () => openPage(1),
-            ),
-            ListTile(
-              leading: const Icon(Icons.favorite),
-              title: const Text("Wishlist"),
-              onTap: () => openPage(2),
-            ),
-            ListTile(
-              leading: const Icon(Icons.person),
-              title: const Text("Profile"),
-              onTap: () => openPage(3),
-            ),
-            ListTile(
-              leading: const Icon(Icons.wallet),
-              title: const Text("Wallet"),
-              onTap: () {
-                Navigator.push(context,
-                    MaterialPageRoute(builder: (_) => const WalletScreen()));
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.info),
-              title: const Text("About us"),
-              onTap: () {
-                Navigator.push(context,
-                    MaterialPageRoute(builder: (_) => const ApplicationScreen()));
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.privacy_tip),
-              title: const Text("Privacy Policy"),
-              onTap: () {
-                Navigator.push(context,
-                    MaterialPageRoute(builder: (_) => const ApplicationScreen()));
-              },
-            ),
-            const Divider(),
-            ListTile(
-              leading: const Icon(Icons.dark_mode),
-              title: const Text("Dark Mode"),
-              trailing: Switch(
-                value: isDark,
-                onChanged: (value) {
-                  setState(() {
-                    isDarkTheme = value;
-                  });
-                  Provider.of<SettingProvider>(context, listen: false)
-                      .toggleTheme(value);
-                },
-              ),
-            ),
-            const Divider(),
-            ListTile(
-              leading: const Icon(Icons.logout),
-              title: const Text("Logout"),
-              onTap: () {
-                showDialog(
-                  context: context,
-                  builder: (_) {
-                    return AlertDialog(
-                      title: const Text("Logout"),
-                      content: const Text("Are you sure you want to logout?"),
-                      actions: [
-                        TextButton(
-                          onPressed: () {
-                            Navigator.pop(context);
-                          },
-                          child: const Text("Cancel"),
-                        ),
-                        ElevatedButton(
-                          onPressed: () async {
-                            await prefs.clear();
-                            Navigator.pushAndRemoveUntil(
-                              context,
-                              MaterialPageRoute(builder: (_) => const LoginScreen()),
-                                  (route) => false,
-                            );
-                          },
-                          child: const Text("Logout"),
-                        )
-                      ],
-                    );
-                  },
-                );
-              },
-            )
-          ],
-        ),
-      ),
+      drawer: buildDrawer(isDark),
       body: IndexedStack(
         index: bottomIndex,
         children: [
-          isLoading ? shimmerGrid() : homeBody(),
+          isLoading ? shimmerGrid(isDark) : homeBody(isDark),
           const CartScreen(),
           const WishlistScreen(),
           const ProfileScreen(),
         ],
       ),
-      bottomNavigationBar: BottomNavigationBar(
-        currentIndex: bottomIndex,
-        onTap: (index) {
-          setState(() {
-            bottomIndex = index;
-          });
-        },
-        type: BottomNavigationBarType.fixed,
-        items: [
-          const BottomNavigationBarItem(icon: Icon(Icons.home), label: "Home"),
-          BottomNavigationBarItem(
-            icon: Consumer<CartProvider>(
-              builder: (context, cartProvider, child) {
-                return cartProvider.cartCount == 0
-                    ? const Icon(Icons.shopping_cart)
-                    : Badge(
-                  label: Text(cartProvider.cartCount.toString()),
-                  child: const Icon(Icons.shopping_cart),
-                );
+      bottomNavigationBar: buildBottomNav(isDark),
+    );
+  }
+
+  Widget buildDrawer(bool isDark) {
+    return Drawer(
+      child: ListView(
+        children: [
+          const SizedBox(height: 30),
+          Image.asset("assets/images/logo.png", height: 70),
+          const SizedBox(height: 20),
+          ListTile(
+            leading: const Icon(Icons.home),
+            title: const Text("Home"),
+            onTap: () => openPage(0),
+          ),
+          ListTile(
+            leading: const Icon(Icons.shopping_cart),
+            title: const Text("Cart"),
+            onTap: () => openPage(1),
+          ),
+          ListTile(
+            leading: const Icon(Icons.favorite),
+            title: const Text("Wishlist"),
+            onTap: () => openPage(2),
+          ),
+          ListTile(
+            leading: const Icon(Icons.person),
+            title: const Text("Profile"),
+            onTap: () => openPage(3),
+          ),
+          ListTile(
+            leading: const Icon(Icons.wallet),
+            title: const Text("Wallet"),
+            onTap: () {
+              Navigator.push(context,
+                  MaterialPageRoute(builder: (_) => const WalletScreen()));
+            },
+          ),
+          ListTile(
+            leading: const Icon(Icons.info),
+            title: const Text("About us"),
+            onTap: () {
+              Navigator.push(context,
+                  MaterialPageRoute(builder: (_) => const ApplicationScreen()));
+            },
+          ),
+          ListTile(
+            leading: const Icon(Icons.privacy_tip),
+            title: const Text("Privacy Policy"),
+            onTap: () {
+              Navigator.push(context,
+                  MaterialPageRoute(builder: (_) => const ApplicationScreen()));
+            },
+          ),
+          const Divider(),
+          ListTile(
+            leading: const Icon(Icons.dark_mode),
+            title: const Text("Dark Mode"),
+            trailing: Switch(
+              value: isDark,
+              onChanged: (value) {
+                setState(() {
+                  isDarkTheme = value;
+                });
+                Provider.of<SettingProvider>(context, listen: false)
+                    .toggleTheme(value);
               },
             ),
-            label: "Cart",
           ),
-          const BottomNavigationBarItem(
-              icon: Icon(Icons.favorite), label: "Wishlist"),
-          const BottomNavigationBarItem(icon: Icon(Icons.person), label: "Profile"),
+          const Divider(),
+          ListTile(
+            leading: const Icon(Icons.logout),
+            title: const Text("Logout"),
+            onTap: () {
+              showDialog(
+                context: context,
+                builder: (_) {
+                  return AlertDialog(
+                    title: const Text("Logout"),
+                    content: const Text("Are you sure you want to logout?"),
+                    actions: [
+                      TextButton(
+                        onPressed: () {
+                          Navigator.pop(context);
+                        },
+                        child: const Text("Cancel"),
+                      ),
+                      ElevatedButton(
+                        onPressed: () async {
+                          await prefs.clear();
+                          Navigator.pushAndRemoveUntil(
+                            context,
+                            MaterialPageRoute(builder: (_) => const LoginScreen()),
+                                (route) => false,
+                          );
+                        },
+                        child: const Text("Logout"),
+                      )
+                    ],
+                  );
+                },
+              );
+            },
+          )
         ],
       ),
     );
   }
 
-  /// Home Body with scrollable Column
-  Widget homeBody() {
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
+  Widget buildBottomNav(bool isDark) {
+    return BottomNavigationBar(
+      currentIndex: bottomIndex,
+      onTap: (index) {
+        setState(() {
+          bottomIndex = index;
+        });
+      },
+      type: BottomNavigationBarType.fixed,
+      items: [
+        const BottomNavigationBarItem(icon: Icon(Icons.home), label: "Home"),
+        BottomNavigationBarItem(
+          icon: Consumer<CartProvider>(
+            builder: (context, cartProvider, child) {
+              return cartProvider.cartCount == 0
+                  ? const Icon(Icons.shopping_cart)
+                  : Badge(
+                label: Text(cartProvider.cartCount.toString()),
+                child: const Icon(Icons.shopping_cart),
+              );
+            },
+          ),
+          label: "Cart",
+        ),
+        const BottomNavigationBarItem(
+            icon: Icon(Icons.favorite), label: "Wishlist"),
+        const BottomNavigationBarItem(icon: Icon(Icons.person), label: "Profile"),
+      ],
+    );
+  }
 
+  /// Home Body with scrollable Column
+  Widget homeBody(bool isDark) {
+    final theme = Theme.of(context);
     final filteredProducts = products.where((product) {
       bool categoryMatch = product.category == categories[selectedIndex].name;
       bool searchMatch = product.name.toLowerCase().contains(searchText);
@@ -324,7 +426,7 @@ class _HomePageState extends State<HomePage> {
     }).toList();
 
     return Container(
-      color: isDark ? Colors.grey[900] : Colors.grey[100], // background color
+      color: isDark ? Colors.grey[900] : Colors.grey[100],
       child: SingleChildScrollView(
         padding: const EdgeInsets.symmetric(vertical: 10),
         child: Column(
@@ -513,10 +615,7 @@ class _HomePageState extends State<HomePage> {
   }
 
   /// Shimmer Grid Loading
-  Widget shimmerGrid() {
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-
+  Widget shimmerGrid(bool isDark) {
     return GridView.builder(
       itemCount: 6,
       padding: const EdgeInsets.all(15),

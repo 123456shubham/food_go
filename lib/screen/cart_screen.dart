@@ -142,7 +142,7 @@ class _CartScreenState extends State<CartScreen> {
                         ),
                       ),
 
-                      const SizedBox(width: 14),
+                      const SizedBox(width: 30),
 
                       /// Product Details
                       Expanded(
@@ -258,17 +258,17 @@ class _CartScreenState extends State<CartScreen> {
                       ),
 
                       /// Delete Button
-                      IconButton(
-                        icon: const Icon(
-                          Icons.delete_outline,
-                          color: Colors.red,
-                        ),
-                        onPressed: (){
-                          setState(() {
-                            cartItems.removeAt(index);
-                          });
-                        },
-                      )
+                      // IconButton(
+                      //   icon: const Icon(
+                      //     Icons.delete_outline,
+                      //     color: Colors.red,
+                      //   ),
+                      //   onPressed: (){
+                      //     setState(() {
+                      //       cartItems.removeAt(index);
+                      //     });
+                      //   },
+                      // )
 
                     ],
                   ),

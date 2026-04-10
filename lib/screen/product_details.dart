@@ -216,22 +216,20 @@ class _ProductDetailsState extends State<ProductDetails> {
 
                       const Text(
                         "Quantity",
-                        style: TextStyle(
-                            fontWeight: FontWeight.bold),
+                        style: TextStyle(fontWeight: FontWeight.bold),
                       ),
 
                       const Spacer(),
 
                       Container(
                         decoration: BoxDecoration(
-                          border: Border.all(
-                              color: Colors.black12),
-                          borderRadius:
-                          BorderRadius.circular(10),
+                          border: Border.all(color: Colors.black12),
+                          borderRadius: BorderRadius.circular(12),
                         ),
                         child: Row(
                           children: [
 
+                            /// ➖ DECREMENT
                             IconButton(
                               onPressed: () {
                                 if (quantity > 1) {
@@ -243,14 +241,42 @@ class _ProductDetailsState extends State<ProductDetails> {
                               icon: const Icon(Icons.remove),
                             ),
 
-                            Text(
-                              quantity.toString(),
-                              style: const TextStyle(
-                                  fontSize: 16,
-                                  fontWeight:
-                                  FontWeight.bold),
+                            /// 🔥 ANIMATED QUANTITY TEXT
+                            SizedBox(
+                              width: 40,
+                              child: Center(
+                                child: AnimatedSwitcher(
+                                  duration: const Duration(milliseconds: 300),
+                                  transitionBuilder: (child, animation) {
+
+                                    final isIncrement =
+                                        (int.tryParse(child.key.toString()) ?? quantity) > quantity;
+
+                                    final offsetAnimation = Tween<Offset>(
+                                      begin: isIncrement
+                                          ? const Offset(0, 1)   // bottom → top
+                                          : const Offset(0, -1), // top → bottom
+                                      end: Offset.zero,
+                                    ).animate(animation);
+
+                                    return SlideTransition(
+                                      position: offsetAnimation,
+                                      child: child,
+                                    );
+                                  },
+                                  child: Text(
+                                    "$quantity",
+                                    key: ValueKey<int>(quantity),
+                                    style: const TextStyle(
+                                      fontSize: 18,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                ),
+                              ),
                             ),
 
+                            /// ➕ INCREMENT
                             IconButton(
                               onPressed: () {
                                 setState(() {
@@ -263,10 +289,8 @@ class _ProductDetailsState extends State<ProductDetails> {
                           ],
                         ),
                       ),
-
                     ],
                   ),
-
                   const SizedBox(height: 20),
 
                   /// TOTAL PRICE

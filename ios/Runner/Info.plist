@@ -66,5 +66,43 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+    <!-- Required for accessing photo library -->
+    <key>NSPhotoLibraryUsageDescription</key>
+    <string>App needs access to your photo library to select and save images.</string>
+
+    <!-- Optional: write access for saving images -->
+    <key>NSPhotoLibraryAddUsageDescription</key>
+    <string>App needs permission to save photos to your library.</string>
+
+    <!-- Camera access -->
+    <key>NSCameraUsageDescription</key>
+    <string>This app needs access to your camera to take photos and videos.</string>
+
+    <!-- Microphone access -->
+    <key>NSMicrophoneUsageDescription</key>
+    <string>This app needs access to your microphone to record audio and videos.</string>
+
+    <!-- Photo library access (for Storage/Gallery) -->
+    <key>NSPhotoLibraryUsageDescription</key>
+    <string>This app needs access to your photo library to select and save images.</string>
+
+    <!-- Photo library write access (iOS 11+) -->
+    <key>NSPhotoLibraryAddUsageDescription</key>
+    <string>This app needs permission to save photos to your library.</string>
+
+    <!-- Location access (for map / lat/long items) -->
+    <key>NSLocationWhenInUseUsageDescription</key>
+    <string>This app needs access to your location to show places on the map.</string>
+
+    <!-- Optional: Location always (if needed in background) -->
+    <key>NSLocationAlwaysUsageDescription</key>
+    <string>This app needs access to your location in the background.</string>
+
+    <!-- Files / PDF access -->
+    <!-- iOS doesn’t have general storage access, PDFs must be selected via File Picker -->
+    <key>UIFileSharingEnabled</key>
+    <true/>
+    <key>LSSupportsOpeningDocumentsInPlace</key>
+    <true/>
 </dict>
 </plist>
