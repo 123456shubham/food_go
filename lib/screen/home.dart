@@ -68,7 +68,7 @@ class _HomePageState extends State<HomePage> {
         description: "Paneer pizza with fresh paneer cubes"),
     ProductModel(
         image: "assets/images/pizza3.png",
-        name: "Veggie Delight Pizza",
+        name: "Veggie Pizza",
         price: "319",
         discountPrice: "249",
         category: "Pizza",
@@ -80,6 +80,48 @@ class _HomePageState extends State<HomePage> {
         discountPrice: "199",
         category: "Pizza",
         description: "Classic margherita with tomato & basil"),
+    ProductModel(
+        image: "assets/images/pizza1.png",
+        name: "Cheese Pizza",
+        price: "299",
+        discountPrice: "199",
+        category: "Pizza",
+        description: "Delicious cheese pizza with extra cheese"),
+    ProductModel(
+        image: "assets/images/pizza2.png",
+        name: "Paneer Pizza",
+        price: "299",
+        discountPrice: "199",
+        category: "Pizza",
+        description: "Paneer pizza with fresh paneer cubes"),
+    ProductModel(
+        image: "assets/images/pizza3.png",
+        name: "Veggie Pizza",
+        price: "319",
+        discountPrice: "249",
+        category: "Pizza",
+        description: "Loaded with fresh vegetables and cheese"),
+    ProductModel(
+        image: "assets/images/pizza4.png",
+        name: "Margherita Pizza",
+        price: "279",
+        discountPrice: "199",
+        category: "Pizza",
+        description: "Classic margherita with tomato & basil"),
+    ProductModel(
+        image: "assets/images/burger1.png",
+        name: "Chicken Burger",
+        price: "199",
+        discountPrice: "149",
+        category: "Burger",
+        description: "Tasty burger with crispy chicken patty"),
+    ProductModel(
+        image: "assets/images/burger1.png",
+        name: "Chicken Burger",
+        price: "199",
+        discountPrice: "149",
+        category: "Burger",
+        description: "Tasty burger with crispy chicken patty"),
     ProductModel(
         image: "assets/images/burger.png",
         name: "Chicken Burger",
@@ -93,9 +135,10 @@ class _HomePageState extends State<HomePage> {
   void initState() {
     super.initState();
     // requestPermissionsAndLoadData();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      requestAllPermissions();
-    });
+    // WidgetsBinding.instance.addPostFrameCallback((_) {
+    //   requestAllPermissions();
+    // });
+    getLocation();
   }
 
   /// Request all permissions on launch
@@ -121,66 +164,6 @@ class _HomePageState extends State<HomePage> {
     });
   }
 
-  /// Request permissions automatically
-  // Future<void> requestPermissionsAndLoadData() async {
-  //   await requestPermission(Permission.locationWhenInUse, "Location permission is required to fetch your location.");
-  //   await requestPermission(Permission.storage, "Storage permission is required to save files.");
-  //   await requestPermission(Permission.camera, "Camera permission is required to take photos.");
-  //   await requestPermission(Permission.microphone, "Microphone permission is required to record audio.");
-  //
-  //   // Load location only if granted
-  //   if (await Permission.locationWhenInUse.isGranted) {
-  //     await getLocation();
-  //   } else {
-  //     setState(() {
-  //       currentLocation = "Location permission denied";
-  //     });
-  //   }
-  //
-  //   // Load cart safely
-  //   await Provider.of<CartProvider>(context, listen: false).loadCart();
-  //
-  //   setState(() {
-  //     isLoading = false;
-  //   });
-  // }
-
-  /// Generic permission request with dialog
-  // Future<void> requestPermission(Permission permission, String message) async {
-  //   if (!await permission.isGranted) {
-  //     PermissionStatus status = await permission.request();
-  //
-  //     if (status.isDenied || status.isPermanentlyDenied) {
-  //       await showPermissionDialog(message);
-  //     }
-  //   }
-  // }
-
-  /// Dialog to open settings
-  // Future<void> showPermissionDialog(String message) async {
-  //   await showDialog(
-  //     context: context,
-  //     builder: (_) {
-  //       return AlertDialog(
-  //         title: const Text("Permission Required"),
-  //         content: Text(message),
-  //         actions: [
-  //           TextButton(
-  //             onPressed: () => Navigator.pop(context),
-  //             child: const Text("Cancel"),
-  //           ),
-  //           ElevatedButton(
-  //             onPressed: () {
-  //               openAppSettings();
-  //               Navigator.pop(context);
-  //             },
-  //             child: const Text("Open Settings"),
-  //           ),
-  //         ],
-  //       );
-  //     },
-  //   );
-  // }
 
   /// Get current location
   Future<void> getLocation() async {
@@ -188,36 +171,42 @@ class _HomePageState extends State<HomePage> {
       bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
       if (!serviceEnabled) {
         setState(() {
-          currentLocation = "Location services disabled";
+          currentLocation = "Enable GPS";
         });
         return;
       }
 
       LocationPermission permission = await Geolocator.checkPermission();
+
       if (permission == LocationPermission.denied) {
         permission = await Geolocator.requestPermission();
       }
+
       if (permission == LocationPermission.deniedForever) {
         setState(() {
-          currentLocation = "Location permission denied";
+          currentLocation = "Permission denied";
         });
         return;
       }
 
       Position position = await Geolocator.getCurrentPosition(
           desiredAccuracy: LocationAccuracy.high);
+
       List<Placemark> placemarks =
       await placemarkFromCoordinates(position.latitude, position.longitude);
+
       Placemark place = placemarks.first;
 
       setState(() {
-        currentLocation = "${place.locality}, ${place.postalCode}";
+        currentLocation =
+        "${place.locality ?? ''}, ${place.subAdministrativeArea ?? ''}";
+        isLoading = false;
       });
     } catch (e) {
       setState(() {
-        currentLocation = "Unable to fetch location";
+        currentLocation = "Error fetching location";
+        isLoading = false;
       });
-      print("Location Error: $e");
     }
   }
 
@@ -452,7 +441,7 @@ class _HomePageState extends State<HomePage> {
               ),
             ),
 
-            const SizedBox(height: 10),
+            const SizedBox(height: 20),
 
             /// Category List
             SizedBox(

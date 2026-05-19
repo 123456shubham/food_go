@@ -16,6 +16,7 @@
 
     <application
         android:label="learn"
+        android:hardwareAccelerated="true"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

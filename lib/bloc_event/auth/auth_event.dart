@@ -3,8 +3,13 @@ abstract class AuthEvent {
 }
 
 class LoginEvent extends AuthEvent{
-  String mobileNumber="";
-  LoginEvent(this.mobileNumber);
+  final String mobile;
+  final String role;
+
+  LoginEvent({
+    required this.mobile,
+    required this.role,
+  });
 }
 
 class VerifyOtpEvent extends AuthEvent{

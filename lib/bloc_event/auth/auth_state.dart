@@ -1,3 +1,5 @@
+import 'package:learn/model/auth/send_otp_response.dart';
+
 abstract class AuthState {
 
 }
@@ -11,9 +13,13 @@ class LoginLoadingState extends AuthState{}
 class LoginSuccessState extends AuthState{
   // String token="";
   // LoginSuccessState(this.token);
+
+  // final String message;
+  final SendOtpResponse sendOtpResponse;
+  LoginSuccessState(this.sendOtpResponse);
 }
 
 class LoginErrorState extends AuthState{
-  String message="";
-  LoginErrorState(this.message);
+  final String error;
+  LoginErrorState(this.error);
 }

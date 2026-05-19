@@ -54,6 +54,11 @@ class _LoginScreenState extends State<LoginScreen> {
 
           if (state is LoginSuccessState) {
 
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text(state.sendOtpResponse.otp.toString())),
+            );
+
+
             Navigator.push(
               context,
               MaterialPageRoute(
@@ -66,7 +71,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
           if (state is LoginErrorState) {
             ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text(state.message)),
+              SnackBar(content: Text(state.error)),
             );
           }
         },
@@ -177,7 +182,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         ? () {
 
                       context.read<AuthBloc>().add(
-                        LoginEvent(_mobileNumber.text),
+                        LoginEvent(mobile: _mobileNumber.text.toString(),role: "user"),
                       );
 
                     }
