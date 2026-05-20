@@ -11,9 +11,3 @@ class LoginEvent extends AuthEvent{
     required this.role,
   });
 }
-
-class VerifyOtpEvent extends AuthEvent{
-  String mobileNumber="";
-  String otp="";
-  VerifyOtpEvent(this.mobileNumber,this.otp);
-}

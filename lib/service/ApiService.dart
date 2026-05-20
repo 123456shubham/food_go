@@ -77,4 +77,9 @@ class ApiService {
       data: body,
     );
   }
+
+  Future<Response> verifyOtp( Map<String, dynamic> body,
+      ) async {
+    return await dio.post("verify-otp/", data: body);
+  }
 }
