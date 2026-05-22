@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:learn/screen/home.dart';
+import 'package:learn/screen/shop_wise_category_screen.dart';
 import 'login.dart';
 
 import '../helper/pref_key.dart';
@@ -51,7 +52,7 @@ class _SplashScreenState extends State<SplashScreen>
 
       Navigator.pushReplacement(
         context,
-        MaterialPageRoute(builder: (context) => const HomePage()),
+        MaterialPageRoute(builder: (context) => const HomePageShopWise()),
       );
 
     } else {

@@ -6,6 +6,7 @@ import 'package:learn/screen/order_succes_screen.dart';
 import 'package:learn/screen/splash_screen.dart';
 import 'package:provider/provider.dart';
 import 'bloc_event/auth/auth_bloc.dart';
+import 'bloc_event/auth/verify_otp/verify_otp_bloc.dart';
 import 'helper/shared_pref_service.dart';
 
 void main() async {
@@ -32,6 +33,10 @@ class MyApp extends StatelessWidget {
             providers: [
               BlocProvider(
                 create: (context) => AuthBloc(),
+              ),
+
+              BlocProvider(
+                create: (context) => VerifyOtpBloc(),
               ),
             ],
       child:  Consumer<SettingProvider>(builder: (context,value,child){
