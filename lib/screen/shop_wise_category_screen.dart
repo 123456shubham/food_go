@@ -1,10 +1,14 @@
 
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:geocoding/geocoding.dart';
 import 'package:geolocator/geolocator.dart';
+import 'package:learn/bloc_event/all_shop/all_shop_bloc.dart';
+import 'package:learn/bloc_event/all_shop/all_shop_event.dart';
+import 'package:learn/bloc_event/all_shop/all_shop_state.dart';
 import 'package:learn/screen/profile.dart';
 import 'package:learn/screen/wallet_screen.dart';
 import 'package:learn/screen/wishlist_screen.dart';
@@ -15,6 +19,7 @@ import 'package:shimmer/shimmer.dart';
 
 import '../helper/permission_service.dart';
 import '../helper/shared_pref_service.dart';
+import '../model/allShop/all_shop_response.dart';
 import '../provider/CartProvider.dart';
 import '../provider/SettingProvider.dart';
 import 'application_screen.dart';
@@ -67,7 +72,7 @@ class _HomePageShopWiseState
   /// ==========================================================
   /// SHOP DATA
   /// ==========================================================
-  final List<Map<String, dynamic>> shops = [
+  late List<Map<String, dynamic>> shops = [
 
     {
       "id": 1,
@@ -166,11 +171,14 @@ class _HomePageShopWiseState
   ];
 
 
+  List<Data> shops1 = [];
+
   @override
   void initState() {
     super.initState();
     getLocation();
     startHintAnimation();
+    context.read<AllShopBloc>().add(AllShop());
 
   }
 
@@ -286,13 +294,13 @@ class _HomePageShopWiseState
 
       final shopName =
 
-      shop['name']
+      shop["name"]
           .toString()
           .toLowerCase();
 
       final city =
 
-      shop['city']
+      shop["city"]
           .toString()
           .toLowerCase();
 
@@ -302,17 +310,20 @@ class _HomePageShopWiseState
     }).toList();
 
     //
-    // return MultiBlocListener(
-    //   listeners: [],
-    //
-    //
-    // )
-    //
+    return MultiBlocListener(
+      listeners: [
+        BlocListener<AllShopBloc,AllShopState>(listener: (context,state) async {
 
+          if(state is AllShopSuccessState){
+            final response=state.allShopResponse.dataList;
+            shops1 = response ?? [];
 
-
-
-    return Scaffold(
+            print("All Shope Response ${jsonEncode(response)}");
+          }
+        }
+        )
+      ],
+      child:Scaffold(
       key: scaffoldKey,
       appBar: AppBar(
         backgroundColor: isDark ? Colors.grey[900] : Colors.white,
@@ -471,7 +482,11 @@ class _HomePageShopWiseState
           : const Color(0xffF5F5F5),
 
 
+    )
     );
+
+
+
   }
 
   Widget buildSearchBar(bool isDark) {

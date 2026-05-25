@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:learn/bloc_event/all_shop/all_shop_bloc.dart';
 import 'package:learn/provider/CartProvider.dart';
 import 'package:learn/provider/SettingProvider.dart';
 import 'package:learn/screen/order_succes_screen.dart';
@@ -37,6 +38,10 @@ class MyApp extends StatelessWidget {
 
               BlocProvider(
                 create: (context) => VerifyOtpBloc(),
+              ),
+
+              BlocProvider(
+                create: (context) => AllShopBloc(),
               ),
             ],
       child:  Consumer<SettingProvider>(builder: (context,value,child){
